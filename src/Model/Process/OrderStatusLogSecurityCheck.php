@@ -187,13 +187,12 @@ class OrderStatusLogSecurityCheck extends OrderStatusLog
             $this->fieldAdjustmentsFrontEndAndCMS($fields);
 
             return $fields;
-        } else {
-            return FieldList::create(
-                [
-                    LiteralField::create('OrderNotFound', '<p class="message warning">Order not found.</p>'),
-                ]
-            );
         }
+        return FieldList::create(
+            [
+                LiteralField::create('OrderNotFound', '<p class="message warning">Order not found.</p>'),
+            ]
+        );
     }
 
     /**
@@ -550,9 +549,7 @@ class OrderStatusLogSecurityCheck extends OrderStatusLog
         }
 
         foreach ($otherOrders as $otherOrder) {
-            if (! isset($similarArray[$otherOrder->ID])) {
-                $similarArray[$otherOrder->ID] = [];
-            }
+            $similarArray[$otherOrder->ID] ??= [];
 
             $similarArray[$otherOrder->ID]['Email'] = $otherOrder;
         }
@@ -636,9 +633,7 @@ class OrderStatusLogSecurityCheck extends OrderStatusLog
             )->exclude(['OrderID' => $this->order->ID]);
             foreach ($otherPayments as $payment) {
                 $otherOrder = $payment->getOrderCached();
-                if (! isset($similarArray[$otherOrder->ID])) {
-                    $similarArray[$otherOrder->ID] = [];
-                }
+                $similarArray[$otherOrder->ID] ??= [];
 
                 $similarArray[$otherOrder->ID][$field] = $otherOrder;
             }
@@ -675,9 +670,7 @@ class OrderStatusLogSecurityCheck extends OrderStatusLog
         foreach ($otherBillingAddresses as $address) {
             $otherOrder = $address->getOrderCached();
             if ($otherOrder && $otherOrder->ID !== $this->order->ID) {
-                if (! isset($similarArray[$otherOrder->ID])) {
-                    $similarArray[$otherOrder->ID] = [];
-                }
+                $similarArray[$otherOrder->ID] ??= [];
 
                 $similarArray[$otherOrder->ID][$billingField] = $otherOrder;
             }
@@ -690,9 +683,7 @@ class OrderStatusLogSecurityCheck extends OrderStatusLog
             foreach ($otherShippingAddresses as $address) {
                 $otherOrder = $address->getOrderCached();
                 if ($otherOrder && $otherOrder->ID !== $this->order->ID) {
-                    if (! isset($similarArray[$otherOrder->ID])) {
-                        $similarArray[$otherOrder->ID] = [];
-                    }
+                    $similarArray[$otherOrder->ID] ??= [];
 
                     $similarArray[$otherOrder->ID][$billingField] = $otherOrder;
                 }
