@@ -17,7 +17,7 @@ use Sunnysideup\EcommerceSecurity\Model\Process\OrderStatusLogSecurityCheck;
  *
  * @property string $Title
  * @property string $Status
- * @method \SilverStripe\ORM\ManyManyList|\Sunnysideup\EcommerceSecurity\Model\Process\OrderStatusLogSecurityCheck[] SecurityChecks()
+ * @method \SilverStripe\ORM\ManyManyList|OrderStatusLogSecurityCheck[] SecurityChecks()
  */
 class EcommerceSecurityBaseClass extends DataObject
 {
@@ -41,6 +41,7 @@ class EcommerceSecurityBaseClass extends DataObject
         }
         return false;
     }
+
     /**
      * standard SS variable.
      *
@@ -240,7 +241,7 @@ class EcommerceSecurityBaseClass extends DataObject
      */
     public function hasRisks(): bool
     {
-        return $this->Title && $this->ID && 'Bad' === $this->Status ? true : false;
+        return $this->Title && $this->ID && 'Bad' === $this->Status;
     }
 
     /**
@@ -248,7 +249,7 @@ class EcommerceSecurityBaseClass extends DataObject
      */
     public function isSafe(): bool
     {
-        return 'Good' === $this->Status ? true : false;
+        return 'Good' === $this->Status;
     }
 
     /**
@@ -256,6 +257,6 @@ class EcommerceSecurityBaseClass extends DataObject
      */
     public function hasOpinion(): bool
     {
-        return 'Unknown' !== $this->Status ? true : false;
+        return 'Unknown' !== $this->Status;
     }
 }

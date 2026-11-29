@@ -2,18 +2,18 @@
 
 namespace Sunnysideup\EcommerceSecurity\Model\Security;
 
+use SilverStripe\Core\Extension;
 use SilverStripe\Forms\FieldList;
-use SilverStripe\ORM\DataExtension;
 use Sunnysideup\EcommerceSecurity\Model\Records\EcommerceSecurityEmail;
 
 /**
  * Class \Sunnysideup\EcommerceSecurity\Model\Security\EcommerceSecurityMemberDecoration
  *
- * @property \SilverStripe\Security\Member|\Sunnysideup\EcommerceSecurity\Model\Security\EcommerceSecurityMemberDecoration $owner
+ * @property \SilverStripe\Security\Member|EcommerceSecurityMemberDecoration $owner
  * @property bool $IsWhitelisted
  * @property bool $IsSecurityRisk
  */
-class EcommerceSecurityMemberDecoration extends DataExtension
+class EcommerceSecurityMemberDecoration extends Extension
 {
     private static $db = [
         'IsWhitelisted' => 'Boolean',

@@ -2,7 +2,6 @@
 
 namespace Sunnysideup\EcommerceSecurity\Model\Process;
 
-use SilverStripe\Control\Email\Email;
 use SilverStripe\Core\ClassInfo;
 use SilverStripe\Core\Injector\Injector;
 use SilverStripe\Forms\HeaderField;
@@ -13,7 +12,6 @@ use SilverStripe\Forms\HTMLReadonlyField;
 use SilverStripe\Forms\ReadonlyField;
 use SilverStripe\Forms\FieldList;
 use SilverStripe\ORM\DataList;
-use SilverStripe\ORM\DataObject;
 use SilverStripe\ORM\FieldType\DBBoolean;
 use SilverStripe\ORM\FieldType\DBField;
 use SilverStripe\Security\Member;
@@ -49,7 +47,7 @@ use Sunnysideup\EcommerceSecurity\Model\Records\EcommerceSecurityProxyIP;
  * @property string $Check10
  * @property string $Check11
  * @property string $Check12
- * @method \SilverStripe\ORM\ManyManyList|\Sunnysideup\EcommerceSecurity\Model\Records\EcommerceSecurityBaseClass[] BlacklistItems()
+ * @method \SilverStripe\ORM\ManyManyList|EcommerceSecurityBaseClass[] BlacklistItems()
  */
 class OrderStatusLogSecurityCheck extends OrderStatusLog
 {
@@ -58,6 +56,7 @@ class OrderStatusLogSecurityCheck extends OrderStatusLog
     protected $_requiredChecks = [];
 
     protected $order;
+
     protected $timeFilter = '';
 
     /**
@@ -183,13 +182,12 @@ class OrderStatusLogSecurityCheck extends OrderStatusLog
             $this->fieldAdjustmentsFrontEndAndCMS($fields);
 
             return $fields;
-        } else {
-            return FieldList::create(
-                [
-                    LiteralField::create('OrderNotFound', '<p class="message warning">Order not found.</p>'),
-                ]
-            );
         }
+        return FieldList::create(
+            [
+                LiteralField::create('OrderNotFound', '<p class="message warning">Order not found.</p>'),
+            ]
+        );
     }
 
     /**
@@ -213,7 +211,7 @@ class OrderStatusLogSecurityCheck extends OrderStatusLog
 
             // previous orders
             $member = $this->orderMember();
-            if ($member) {
+            if ($member instanceof Member) {
                 $previousOrders = Order::get()
                     ->filter(
                         [
@@ -289,7 +287,7 @@ class OrderStatusLogSecurityCheck extends OrderStatusLog
 
     public function getSecurityCleared()
     {
-        return DBField::create_field(DBBoolean::class, ($this->pass() ? true : false));
+        return DBField::create_field(DBBoolean::class, ($this->pass()));
     }
 
     /**
@@ -308,7 +306,7 @@ class OrderStatusLogSecurityCheck extends OrderStatusLog
                 user_error('bad field  ....' . $fieldName);
             }
             // there is a check that needs to be TRUE, but is not ...
-            if (! ('Done' === $this->{$fieldName} || 'Whitelisted Customer' === $this->{$fieldName})) {
+            if ('Done' !== $this->{$fieldName} && 'Whitelisted Customer' !== $this->{$fieldName}) {
                 return false;
             }
         }
@@ -318,7 +316,7 @@ class OrderStatusLogSecurityCheck extends OrderStatusLog
 
     public function ChecksList(): array
     {
-        $obj = DataObject::get_one(OrderStepSecurityCheck::class);
+        $obj = OrderStepSecurityCheck::get()->setUseCache(true)->first();
         if ($obj) {
             return $obj->ChecksList();
         }
@@ -389,7 +387,7 @@ class OrderStatusLogSecurityCheck extends OrderStatusLog
             // Not for orders that someone placed with the email address of this member (Order.EmailNotVerified):
             // the member did not necessarily place that order, so they must not be marked as a risk.
             $member = $this->orderIsHeldUntilEmailIsVerified() ? null : $this->orderMember();
-            if ($member) {
+            if ($member instanceof Member) {
                 $member->IsWhitelisted = false;
                 $member->IsSecurityRisk = true;
                 $member->write();
@@ -403,7 +401,7 @@ class OrderStatusLogSecurityCheck extends OrderStatusLog
         $member = $this->orderMember();
         $securityIP = '';
         foreach ($this->BlacklistItems() as $item) {
-            if (is_a($item, EcommerceSecurityIP::class)) {
+            if ($item instanceof EcommerceSecurityIP) {
                 $securityIP = $item->Title;
 
                 break;
@@ -476,6 +474,7 @@ class OrderStatusLogSecurityCheck extends OrderStatusLog
         $fields->removeByName('InternalUseOnly');
         $fields->makeFieldReadonly('Risks');
         $fields->makeFieldReadonly('SubTotal');
+
         $riskField = $fields->dataFieldByName('Risks');
         $riskField->setTitle('');
     }
@@ -495,7 +494,7 @@ class OrderStatusLogSecurityCheck extends OrderStatusLog
         $this->timeFilter = ['Created:GreaterThan' => date('Y-m-d', strtotime('-' . $daysAgo . ' days')) . ' 00:00:00'];
 
         //check emails from user
-        if ($member) {
+        if ($member instanceof Member) {
             if ($member->Email) {
                 if (OrderStatusLogWhitelistCustomer::member_is_security_risk($member)) {
                     $html .= '<p class="message bad">This customer has been marked as a security risk.</p>';
@@ -526,9 +525,7 @@ class OrderStatusLogSecurityCheck extends OrderStatusLog
         }
 
         foreach ($otherOrders as $otherOrder) {
-            if (! isset($similarArray[$otherOrder->ID])) {
-                $similarArray[$otherOrder->ID] = [];
-            }
+            $similarArray[$otherOrder->ID] ??= [];
             $similarArray[$otherOrder->ID]['Email'] = $otherOrder;
         }
 
@@ -605,9 +602,7 @@ class OrderStatusLogSecurityCheck extends OrderStatusLog
             )->exclude(['OrderID' => $this->order->ID]);
             foreach ($otherPayments as $payment) {
                 $otherOrder = $payment->getOrderCached();
-                if (! isset($similarArray[$otherOrder->ID])) {
-                    $similarArray[$otherOrder->ID] = [];
-                }
+                $similarArray[$otherOrder->ID] ??= [];
                 $similarArray[$otherOrder->ID][$field] = $otherOrder;
             }
             $this->blacklistCheck($array, $className);
@@ -632,7 +627,7 @@ class OrderStatusLogSecurityCheck extends OrderStatusLog
 
         $filters = $this->timeFilter;
 
-        if (!empty($testArray)) {
+        if ($testArray !== []) {
             $filters[$billingField] = $testArray;
         }
 
@@ -642,22 +637,18 @@ class OrderStatusLogSecurityCheck extends OrderStatusLog
         foreach ($otherBillingAddresses as $address) {
             $otherOrder = $address->getOrderCached();
             if ($otherOrder && $otherOrder->ID !== $this->order->ID) {
-                if (! isset($similarArray[$otherOrder->ID])) {
-                    $similarArray[$otherOrder->ID] = [];
-                }
+                $similarArray[$otherOrder->ID] ??= [];
                 $similarArray[$otherOrder->ID][$billingField] = $otherOrder;
             }
         }
-        if ($shippingField && ! empty($testArray)) {
+        if ($shippingField && $testArray !== []) {
             $otherShippingAddresses = ShippingAddress::get()
                 ->filter([$shippingField => $testArray] + $this->timeFilter)
                 ->exclude(['OrderID' => $this->order?->ID ?: 0]);
             foreach ($otherShippingAddresses as $address) {
                 $otherOrder = $address->getOrderCached();
                 if ($otherOrder && $otherOrder->ID !== $this->order->ID) {
-                    if (! isset($similarArray[$otherOrder->ID])) {
-                        $similarArray[$otherOrder->ID] = [];
-                    }
+                    $similarArray[$otherOrder->ID] ??= [];
                     $similarArray[$otherOrder->ID][$billingField] = $otherOrder;
                 }
             }
@@ -672,7 +663,7 @@ class OrderStatusLogSecurityCheck extends OrderStatusLog
     {
         if (null === $this->_memberIsWhitelisted) {
             $member = $this->orderMember();
-            if ($member) {
+            if ($member instanceof Member) {
                 // An order that was placed by someone who only entered the email address of this member
                 // (Order.EmailNotVerified) was not necessarily placed by this member:
                 // the trust that this member has earned does not apply to it.
@@ -690,7 +681,7 @@ class OrderStatusLogSecurityCheck extends OrderStatusLog
         // NB: this used to share its cache with memberIsWhitelisted, which returned the wrong answer.
         if (null === $this->_memberIsSecurityRisk) {
             $member = $this->orderMember();
-            if ($member) {
+            if ($member instanceof Member) {
                 $this->_memberIsSecurityRisk = (bool) OrderStatusLogWhitelistCustomer::member_is_security_risk($member);
             }
         }

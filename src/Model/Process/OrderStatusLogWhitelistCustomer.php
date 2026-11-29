@@ -14,7 +14,7 @@ use Sunnysideup\Ecommerce\Model\Process\OrderStatusLog;
  * @property int $MemberID
  * @property int $BasedOnID
  * @method \SilverStripe\Security\Member Member()
- * @method \Sunnysideup\EcommerceSecurity\Model\Process\OrderStatusLogWhitelistCustomer BasedOn()
+ * @method OrderStatusLogWhitelistCustomer BasedOn()
  */
 class OrderStatusLogWhitelistCustomer extends OrderStatusLog
 {
@@ -111,7 +111,7 @@ class OrderStatusLogWhitelistCustomer extends OrderStatusLog
             return false;
         }
 
-        return $member->IsWhitelisted ? true : false;
+        return (bool) $member->IsWhitelisted;
     }
 
     protected function onAfterWrite()
@@ -198,5 +198,6 @@ class OrderStatusLogWhitelistCustomer extends OrderStatusLog
                 $this->write();
             }
         }
+        return null;
     }
 }
