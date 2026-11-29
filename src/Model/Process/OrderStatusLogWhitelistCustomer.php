@@ -142,49 +142,63 @@ class OrderStatusLogWhitelistCustomer extends OrderStatusLog
         }
 
         $order = $this->getOrderCached();
-        if ($order && $order->exists() && $order->MemberID) {
-            $this->MemberID = $order->MemberID;
-            $this->Whitelist = false;
-            $member = $order->Member();
-            if ($member && $member->exists()) {
-                //check if member has previouly been whitelisted
-                $previousOne = OrderStatusLogWhitelistCustomer::get()
-                    ->filter(
-                        [
-                            'Whitelist' => 1,
-                            'MemberID' => $member->ID,
-                        ]
-                    )
-                    ->exclude(
-                        ['OrderID' => $order->ID]
-                    )->first();
-                if ($previousOne) {
-                    $this->Whitelist = true;
-                    $this->BasedOnID = $previousOne->ID;
-                } else {
-                    //member has placed orders before
-                    $previousOrders = Order::get()
+        if ($order && $order->exists()) {
+            // An order that someone placed with the email address of a member, without proving that they own it
+            // (Order.EmailNotVerified), does not earn trust for that member and can not use it either.
+            if ($order->EmailNotVerified) {
+                $this->MemberID = $order->MemberID;
+                $this->Whitelist = false;
+                $this->write();
+
+                return false;
+            }
+
+            if ($order->MemberID) {
+                $this->MemberID = $order->MemberID;
+                $this->Whitelist = false;
+                $member = $order->Member();
+                if ($member && $member->exists()) {
+                    //check if member has previouly been whitelisted
+                    $previousOne = OrderStatusLogWhitelistCustomer::get()
                         ->filter(
                             [
+                                'Whitelist' => 1,
                                 'MemberID' => $member->ID,
-                                'CancelledByID' => 0,
                             ]
                         )
                         ->exclude(
-                            [
-                                'ID' => $order->ID,
-                            ]
-                        )
-                    ;
-                    $count = 0;
-                    $minOrdersRequired = $this->Config()->get('min_number_of_paid_orders_required');
-                    foreach ($previousOrders as $previousOrder) {
-                        if ($previousOrder->IsPaid() && $previousOrder->IsArchived()) {
-                            ++$count;
-                            if ($count >= $minOrdersRequired) {
-                                $this->Whitelist = true;
+                            ['OrderID' => $order->ID]
+                        )->first();
+                    if ($previousOne) {
+                        $this->Whitelist = true;
+                        $this->BasedOnID = $previousOne->ID;
+                    } else {
+                        //member has placed orders before
+                        $previousOrders = Order::get()
+                            ->filter(
+                                [
+                                    'MemberID' => $member->ID,
+                                    'CancelledByID' => 0,
+                                    // only orders that the member has placed (see above)
+                                    'EmailNotVerified' => 0,
+                                ]
+                            )
+                            ->exclude(
+                                [
+                                    'ID' => $order->ID,
+                                ]
+                            )
+                        ;
+                        $count = 0;
+                        $minOrdersRequired = $this->Config()->get('min_number_of_paid_orders_required');
+                        foreach ($previousOrders as $previousOrder) {
+                            if ($previousOrder->IsPaid() && $previousOrder->IsArchived()) {
+                                ++$count;
+                                if ($count >= $minOrdersRequired) {
+                                    $this->Whitelist = true;
 
-                                break;
+                                    break;
+                                }
                             }
                         }
                     }
