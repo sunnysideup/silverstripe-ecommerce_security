@@ -1,35 +1,34 @@
 {
-    "name": "sunnysideup/ecommerce_security",
-    "type": "silverstripe-vendormodule",
-    "description": "Add additional security checks to your Silverstripe e-commerce install.",
-    "keywords": [
-        "Silverstripe-CMS",
-        "CMS",
-        "Silverstripe",
-        "e-commerce",
-        "security",
-        "process",
-        "order steps",
-        "order step"
-    ],
-    "license": "BSD-3-Clause",
-    "authors": [
-        {
-            "name": "Nicolaas Francken",
-            "email": "modules@sunnysideup.co.nz",
-            "role": "lead developer"
-        }
-    ],
-    "require": {
-        "php": "^8.3",
-        "silverstripe/framework": "^6",
-        "sunnysideup/ecommerce": "^33.0",
-        "silverstripe/recipe-cms": "^6.0"
-    },
-    "extra": [],
-    "autoload": {
-        "psr-4": {
-            "Sunnysideup\\EcommerceSecurity\\": "src/"
-        }
+  "name": "sunnysideup/ecommerce_security",
+  "type": "silverstripe-vendormodule",
+  "description": "Add additional security checks to your Silverstripe e-commerce install.",
+  "keywords": [
+    "Silverstripe-CMS",
+    "CMS",
+    "Silverstripe",
+    "e-commerce",
+    "security",
+    "process",
+    "order steps",
+    "order step"
+  ],
+  "license": "BSD-3-Clause",
+  "authors": [
+    {
+      "name": "Nicolaas Francken",
+      "email": "modules@sunnysideup.co.nz",
+      "role": "lead developer"
     }
+  ],
+  "require": {
+    "silverstripe/framework": "^6.3.10",
+    "sunnysideup/ecommerce": "dev-main",
+    "silverstripe/recipe-cms": "^6.0"
+  },
+  "extra": {},
+  "autoload": {
+    "psr-4": {
+      "Sunnysideup\\EcommerceSecurity\\": "src/"
+    }
+  }
 }

@@ -544,8 +544,7 @@ class OrderStatusLogSecurityCheck extends OrderStatusLog
                 ->filterAny([
                     'BillingAddress.Email' => $emailArray,
                     'Member.Email' => $emailArray,
-                ])
-                ->exclude('ID', $this->order->ID);
+                ])->exclude(['ID' => $this->order->ID]);
         }
 
         foreach ($otherOrders as $otherOrder) {
@@ -734,7 +733,7 @@ class OrderStatusLogSecurityCheck extends OrderStatusLog
     {
         $order = $this->getOrderCached();
 
-        return $order && $order->exists() && $order->EmailNotVerified;
+        return $order instanceof Order && $order->exists() && $order->EmailNotVerified;
     }
 
     protected function orderMember(): ?Member
